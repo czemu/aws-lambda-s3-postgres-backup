@@ -1,6 +1,18 @@
 # PostgreSQL Backup – AWS Lambda
 
-Serverless PostgreSQL backup system. Runs `pg_dump` in a Lambda container, streams backups directly to S3, reads credentials from Secrets Manager. Triggered daily via EventBridge. Supports backing up multiple databases in a single run.
+Serverless PostgreSQL backup solution running on AWS Lambda.
+
+## Features
+
+- Backs up multiple databases in a single run
+- Streams `pg_dump` output directly to S3 — no disk I/O
+- AES256 server-side encryption on all backup files
+- Credentials stored in Secrets Manager — no hardcoded passwords
+- Daily schedule via EventBridge (configurable cron)
+- Optional S3 lifecycle policy — auto-tiering to Glacier and expiry after 180 days
+- Cost allocation tags for per-client billing tracking in Cost Explorer
+
+---
 
 ## Prerequisites
 
