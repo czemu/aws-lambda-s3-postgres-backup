@@ -1,6 +1,6 @@
 # PostgreSQL Backup – AWS Lambda
 
-Serverless PostgreSQL backup system. Runs `pg_dump` in a Lambda container, streams backups directly to S3, reads credentials from Secrets Manager. Triggered daily via EventBridge.
+Serverless PostgreSQL backup system. Runs `pg_dump` in a Lambda container, streams backups directly to S3, reads credentials from Secrets Manager. Triggered daily via EventBridge. Supports backing up multiple databases in a single run.
 
 ## Prerequisites
 
@@ -225,3 +225,9 @@ aws lambda update-function-code \
   --image-uri "${ECR_URI}/mycompany-db-backup:latest" \
   --region eu-central-1
 ```
+
+---
+
+## License
+
+MIT — see [LICENSE.md](LICENSE.md).
