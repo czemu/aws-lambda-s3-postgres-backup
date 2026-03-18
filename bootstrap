@@ -1,0 +1,24 @@
+#!/bin/sh
+# Lambda custom runtime bootstrap
+set -e
+
+while true; do
+    # Get next invocation
+    HEADERS=$(mktemp)
+    EVENT=$(curl -sS -D "$HEADERS" \
+        "http://${AWS_LAMBDA_RUNTIME_API}/2018-06-01/runtime/invocation/next")
+    REQUEST_ID=$(grep -i "lambda-runtime-aws-request-id" "$HEADERS" | tr -d '[:space:]' | cut -d: -f2)
+
+    # Run handler — output goes directly to CloudWatch Logs (not captured)
+    if bash /var/task/backup.sh "$EVENT"; then
+        curl -sS -X POST \
+            "http://${AWS_LAMBDA_RUNTIME_API}/2018-06-01/runtime/invocation/${REQUEST_ID}/response" \
+            -d '{"status":"success"}'
+    else
+        curl -sS -X POST \
+            "http://${AWS_LAMBDA_RUNTIME_API}/2018-06-01/runtime/invocation/${REQUEST_ID}/error" \
+            -d '{"errorMessage":"Backup failed. Check CloudWatch Logs for details.","errorType":"BackupError"}'
+    fi
+
+    rm -f "$HEADERS"
+done
