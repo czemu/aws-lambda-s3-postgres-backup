@@ -6,6 +6,8 @@ RUN dnf install -y \
     aws-cli \
     jq \
     gzip \
+    && dnf install -y https://dev.mysql.com/get/mysql-8.4-lts-community-release-el9-1.noarch.rpm \
+    && dnf install -y mysql-community-client \
     && dnf clean all \
     && rm -rf /var/cache/dnf
 

@@ -1,11 +1,12 @@
-# PostgreSQL Backup – AWS Lambda
+# PostgreSQL & MySQL Backup – AWS Lambda
 
-Serverless PostgreSQL backup solution running on AWS Lambda.
+Serverless database backup solution for PostgreSQL and MySQL, running on AWS Lambda.
 
 ## Features
 
-- Backs up multiple databases in a single run
-- Streams `pg_dump` output directly to S3 — no disk I/O
+- Backs up multiple databases in a single run — PostgreSQL and MySQL side by side
+- Streams `pg_dump` / `mysqldump` output directly to S3 — no disk I/O
+- Each database stored in its own S3 folder (`{db-name}/YYYY-MM-DD-HH-MM.sql.gz`)
 - AES256 server-side encryption on all backup files
 - Credentials stored in Secrets Manager — no hardcoded passwords
 - Daily schedule via EventBridge (configurable cron)
@@ -57,14 +58,17 @@ This will:
 
 After the secret is created, update it with your real database URLs:
 
+Each entry requires a `name`, a `url`, and a `type` (`postgresql` or `mysql`). The `type` field defaults to `postgresql` when omitted.
+
 ```sh
 aws secretsmanager update-secret \
   --secret-id "mycompany-db-backup/databases" \
   --region eu-central-1 \
   --secret-string '{
     "databases": [
-      {"name": "myapp-db1", "url": "postgresql://user:pass@host:5432/db1"},
-      {"name": "myapp-db2", "url": "postgresql://user:pass@host:5432/db2"}
+      {"name": "myapp-db1", "type": "postgresql", "url": "postgresql://user:pass@host:5432/db1"},
+      {"name": "myapp-db2", "type": "postgresql", "url": "postgresql://user:pass@host:5432/db2"},
+      {"name": "myapp-db3", "type": "mysql",      "url": "mysql://user:pass@host:3306/db3"}
     ]
   }'
 ```
@@ -85,7 +89,8 @@ aws lambda invoke \
 Then check S3 for the backup files:
 
 ```sh
-aws s3 ls s3://mycompany-db-backup/
+aws s3 ls s3://mycompany-db-backup/           # list per-database folders
+aws s3 ls s3://mycompany-db-backup/myapp-db1/ # files for a specific database
 ```
 
 And check the logs:
@@ -183,12 +188,15 @@ This alerts at 80% of the $5/month budget. Adjust `Amount` and `Address` as need
 
 ## Backup file naming
 
+Each database is stored in its own folder:
+
 ```
-{db-name}-YYYY-MM-DD-HH-MM.sql.gz
+{db-name}/YYYY-MM-DD-HH-MM.sql.gz
 
 # Examples:
-myapp-users-db-2026-03-18-02-00.sql.gz
-myapp-orders-db-2026-03-18-02-00.sql.gz
+myapp-users-db/2026-03-18-02-00.sql.gz
+myapp-orders-db/2026-03-18-02-00.sql.gz
+myapp-mysql-db/2026-03-18-02-00.sql.gz
 ```
 
 ---
@@ -199,8 +207,8 @@ myapp-orders-db-2026-03-18-02-00.sql.gz
 EventBridge (cron)
   → Lambda (Docker container)
     → Secrets Manager (fetch DB list)
-      → pg_dump × N databases
-        → S3 (streamed, AES256 encrypted)
+      → pg_dump (PostgreSQL) × N  ─┐
+      → mysqldump (MySQL)    × N  ─┴→ S3 (streamed, AES256 encrypted)
 ```
 
 ---
