@@ -66,8 +66,9 @@ else
         --tags "[{\"Key\":\"Project\",\"Value\":\"${TAG_PROJECT}\"},{\"Key\":\"Client\",\"Value\":\"${TAG_CLIENT}\"},{\"Key\":\"Environment\",\"Value\":\"${TAG_ENV}\"}]" \
         --secret-string '{
             "databases": [
-                {"name": "myapp-db1", "url": "postgresql://user:pass@host:5432/db1"},
-                {"name": "myapp-db1", "url": "postgresql://user:pass@host:5432/db2"}
+                {"name": "myapp-db1", "type": "postgresql", "url": "postgresql://user:pass@host:5432/db1"},
+                {"name": "myapp-db2", "type": "postgresql", "url": "postgresql://user:pass@host:5432/db2"},
+                {"name": "myapp-db3", "type": "mysql",      "url": "mysql://user:pass@host:3306/db3"}
             ]
         }'
 fi
