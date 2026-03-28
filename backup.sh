@@ -5,7 +5,7 @@ set -euo pipefail
 : "${S3_BUCKET:?S3_BUCKET environment variable is required}"
 : "${SECRET_NAME:?SECRET_NAME environment variable is required}"
 
-TIMESTAMP=$(date -u +"%Y-%m-%d-%H-%M")
+TIMESTAMP=$(date -u +"%Y-%m-%d_%H-%M")
 FAILED_DBS=()
 
 echo "[INFO] Fetching secret: ${SECRET_NAME}"
@@ -62,7 +62,7 @@ for i in $(seq 0 $((DB_COUNT - 1))); do
         continue
     fi
 
-    S3_KEY="${DB_NAME}/${TIMESTAMP}.sql.gz"
+    S3_KEY="${DB_NAME}/${DB_NAME}_${TIMESTAMP}.sql.gz"
     echo "[INFO] Starting backup: ${DB_NAME} (${DB_TYPE}) → s3://${S3_BUCKET}/${S3_KEY}"
 
     if [ "${DB_TYPE}" = "mysql" ]; then
