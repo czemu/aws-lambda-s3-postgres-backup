@@ -33,8 +33,8 @@ parse_db_url() {
     local userinfo="${without_scheme%%@*}"
     local hostpath="${without_scheme#*@}"
 
-    PARSED_USER="${userinfo%%:*}"
-    PARSED_PASS="${userinfo#*:}"
+    PARSED_USER=$(python3 -c "import urllib.parse,sys; print(urllib.parse.unquote(sys.argv[1]))" "${userinfo%%:*}")
+    PARSED_PASS=$(python3 -c "import urllib.parse,sys; print(urllib.parse.unquote(sys.argv[1]))" "${userinfo#*:}")
 
     local hostport="${hostpath%%/*}"
     PARSED_HOST="${hostport%%:*}"
@@ -46,7 +46,8 @@ parse_db_url() {
         PARSED_PORT="${maybe_port}"
     fi
 
-    PARSED_DBNAME="${hostpath#*/}"
+    local dbname_raw="${hostpath#*/}"
+    PARSED_DBNAME="${dbname_raw%%\?*}"
 }
 
 # ── Loop over each database ──────────────────────────────────────────────────
@@ -80,7 +81,7 @@ for i in $(seq 0 $((DB_COUNT - 1))); do
             | gzip \
             | aws s3 cp - "s3://${S3_BUCKET}/${S3_KEY}" \
                 --sse AES256 \
-                --no-expected-size; then
+                --expected-size 1; then
             echo "[OK]   Backup complete: ${DB_NAME}"
         else
             echo "[ERROR] Backup failed: ${DB_NAME}"
@@ -95,7 +96,7 @@ for i in $(seq 0 $((DB_COUNT - 1))); do
             | gzip \
             | aws s3 cp - "s3://${S3_BUCKET}/${S3_KEY}" \
                 --sse AES256 \
-                --no-expected-size; then
+                --expected-size 1; then
             echo "[OK]   Backup complete: ${DB_NAME}"
         else
             echo "[ERROR] Backup failed: ${DB_NAME}"

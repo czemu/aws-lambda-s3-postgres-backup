@@ -48,18 +48,14 @@ aws s3api put-bucket-tagging \
 # ── 2. Secrets Manager ───────────────────────────────────────────────────────
 echo "==> Creating secret: ${SECRET_NAME}"
 
-# If the secret is pending deletion from a previous teardown, restore it first
-if aws secretsmanager describe-secret --secret-id "${SECRET_NAME}" \
+# Restore if pending deletion from a previous teardown (no-op if active or force-deleted)
+aws secretsmanager restore-secret \
+    --secret-id "${SECRET_NAME}" \
+    --region "${AWS_REGION}" 2>/dev/null || true
+
+# Create if it doesn't exist (first deploy or was force-deleted), otherwise update tags
+if ! aws secretsmanager describe-secret --secret-id "${SECRET_NAME}" \
         --region "${AWS_REGION}" &>/dev/null; then
-    echo "(secret exists or is pending deletion – restoring and updating)"
-    aws secretsmanager restore-secret \
-        --secret-id "${SECRET_NAME}" \
-        --region "${AWS_REGION}" 2>/dev/null || true
-    aws secretsmanager tag-resource \
-        --secret-id "${SECRET_NAME}" \
-        --region "${AWS_REGION}" \
-        --tags "[{\"Key\":\"Project\",\"Value\":\"${TAG_PROJECT}\"},{\"Key\":\"Client\",\"Value\":\"${TAG_CLIENT}\"},{\"Key\":\"Environment\",\"Value\":\"${TAG_ENV}\"}]"
-else
     aws secretsmanager create-secret \
         --name "${SECRET_NAME}" \
         --region "${AWS_REGION}" \
@@ -71,6 +67,12 @@ else
                 {"name": "myapp-db3", "type": "mysql",      "url": "mysql://user:pass@host:3306/db3"}
             ]
         }'
+else
+    echo "(secret already exists – skipping)"
+    aws secretsmanager tag-resource \
+        --secret-id "${SECRET_NAME}" \
+        --region "${AWS_REGION}" \
+        --tags "[{\"Key\":\"Project\",\"Value\":\"${TAG_PROJECT}\"},{\"Key\":\"Client\",\"Value\":\"${TAG_CLIENT}\"},{\"Key\":\"Environment\",\"Value\":\"${TAG_ENV}\"}]"
 fi
 
 # ── 3. IAM role ──────────────────────────────────────────────────────────────

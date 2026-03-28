@@ -70,10 +70,22 @@ fi
 # ── 4. IAM role ───────────────────────────────────────────────────────────────
 info "Removing IAM role: ${LAMBDA_ROLE_NAME}"
 if aws iam get-role --role-name "${LAMBDA_ROLE_NAME}" &>/dev/null; then
-    # Inline policies must be deleted before the role
-    aws iam delete-role-policy \
+    # Detach all managed policies
+    ATTACHED=$(aws iam list-attached-role-policies \
         --role-name "${LAMBDA_ROLE_NAME}" \
-        --policy-name "${LAMBDA_POLICY_NAME}" 2>/dev/null || true
+        --query 'AttachedPolicies[].PolicyArn' \
+        --output text 2>/dev/null || true)
+    for arn in ${ATTACHED}; do
+        aws iam detach-role-policy --role-name "${LAMBDA_ROLE_NAME}" --policy-arn "${arn}"
+    done
+    # Delete all inline policies
+    INLINE=$(aws iam list-role-policies \
+        --role-name "${LAMBDA_ROLE_NAME}" \
+        --query 'PolicyNames[]' \
+        --output text 2>/dev/null || true)
+    for policy in ${INLINE}; do
+        aws iam delete-role-policy --role-name "${LAMBDA_ROLE_NAME}" --policy-name "${policy}"
+    done
     aws iam delete-role \
         --role-name "${LAMBDA_ROLE_NAME}"
     ok "IAM role deleted"
