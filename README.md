@@ -6,7 +6,7 @@ Serverless database backup solution for PostgreSQL and MySQL, running on AWS Lam
 
 - Backs up multiple databases in a single run — PostgreSQL and MySQL side by side
 - Streams `pg_dump` / `mysqldump` output directly to S3 — no disk I/O
-- Each database stored in its own S3 folder (`{db-name}/{db-name}_YYYY-MM-DD_HH-MM.sql.gz`)
+- Each database stored in its own S3 folder (`{db-name}/{db-name}_YYYY-MM-DD_HH-MM-SS.sql.gz`)
 - AES256 server-side encryption on all backup files
 - Credentials stored in Secrets Manager — no hardcoded passwords
 - Daily schedule via EventBridge (configurable cron)
@@ -59,6 +59,8 @@ This will:
 After the secret is created, update it with your real database URLs:
 
 Each entry requires a `name`, a `url`, and a `type` (`postgresql` or `mysql`). The `type` field defaults to `postgresql` when omitted.
+
+> **Passwords with special characters:** URL-encode any `@` in the password as `%40`. For example, `p@ssword` becomes `p%40ssword` in the URL. `pg_dump` handles this natively; the backup script decodes it correctly for `mysqldump`.
 
 ```sh
 aws secretsmanager update-secret \
@@ -191,12 +193,12 @@ This alerts at 80% of the $5/month budget. Adjust `Amount` and `Address` as need
 Each database is stored in its own folder:
 
 ```
-{db-name}/{db-name}_YYYY-MM-DD_HH-MM.sql.gz
+{db-name}/{db-name}_YYYY-MM-DD_HH-MM-SS.sql.gz
 
 # Examples:
-myapp-users-db/myapp-users-db_2026-03-18_02-00.sql.gz
-myapp-orders-db/myapp-orders-db_2026-03-18_02-00.sql.gz
-myapp-mysql-db/myapp-mysql-db_2026-03-18_02-00.sql.gz
+myapp-db1/myapp-db1_2026-03-18_02-00-00.sql.gz
+myapp-db2/myapp-db2_2026-03-18_02-00-00.sql.gz
+myapp-db3/myapp-db3_2026-03-18_02-00-00.sql.gz
 ```
 
 ---

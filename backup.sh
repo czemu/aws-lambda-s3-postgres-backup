@@ -5,7 +5,7 @@ set -euo pipefail
 : "${S3_BUCKET:?S3_BUCKET environment variable is required}"
 : "${SECRET_NAME:?SECRET_NAME environment variable is required}"
 
-TIMESTAMP=$(date -u +"%Y-%m-%d_%H-%M")
+TIMESTAMP=$(date -u +"%Y-%m-%d_%H-%M-%S")
 FAILED_DBS=()
 
 echo "[INFO] Fetching secret: ${SECRET_NAME}"
